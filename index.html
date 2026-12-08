@@ -306,6 +306,42 @@
         body[data-layout="compact"] .modal-content { padding: 16px 28px; }
         body[data-layout="compact"] .modal-content h1 { font-size: 24px; margin-bottom: 6px; }
         body[data-layout="compact"] .restart-btn { margin-top: 10px; padding: 9px 18px; }
+
+        /* ================= MÓVIL HORIZONTAL v2: HUD MÁS LIMPIO ================= */
+        body[data-layout="compact"] { --rose: 56px; }
+
+        body[data-layout="compact"] .hud-header { position: relative; }
+
+        /* El panel central sale del flujo y se pega a la esquina, bajo la tarjeta del J1 */
+        body[data-layout="compact"] .center-info {
+            position: absolute; top: 100%; left: 0; margin-top: 6px;
+            padding: 3px 8px 3px 4px; border-radius: 8px;
+            background: rgba(10,17,28,0.55);
+            border-color: rgba(51,78,104,0.6);
+            box-shadow: none;
+            backdrop-filter: none; -webkit-backdrop-filter: none;
+        }
+        body[data-layout="compact"] .turn-announcer,
+        body[data-layout="compact"] .wind-bars,
+        body[data-layout="compact"] .wd-full,
+        body[data-layout="compact"] .lbl-short { display: none; }
+
+        body[data-layout="compact"] .wind-widget { gap: 6px; }
+        body[data-layout="compact"] .wind-gauge { font-size: 10px; line-height: 1.2; }
+        body[data-layout="compact"] .wind-gauge b { font-size: 11px; }
+        body[data-layout="compact"] .btn-cam-reset { font-size: 12px; padding: 2px 8px; }
+
+        /* Controles: thumbs más chicos para que no tapen las etiquetas */
+        body[data-layout="compact"] .input-group { gap: 8px; }
+        @media (pointer: coarse) {
+            body[data-layout="compact"] input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
+            body[data-layout="compact"] input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+        }
+
+        /* Botón para ocultar los controles también en horizontal */
+        body[data-layout="compact"] .panel-toggle { display: block; top: -22px; font-size: 10px; padding: 3px 12px; }
+        body[data-layout="compact"] .controls-panel.collapsed .input-group { display: none; }
+        body[data-layout="compact"] .controls-panel.collapsed { width: auto; }
     </style>
 </head>
 <body data-layout="desktop">
@@ -334,7 +370,7 @@
                         <div id="wind-bars" class="wind-bars"><i></i><i></i><i></i><i></i><i></i></div>
                         <div id="camera-tip" class="camera-tip"></div>
                         <div class="btn-row">
-                            <button id="btn-cam-reset" class="btn-cam-reset">🎯 <span class="lbl-long">Restablecer </span>cámara</button>
+                            <button id="btn-cam-reset" class="btn-cam-reset">🎯<span class="lbl-long"> Restablecer</span> <span class="lbl-short">cámara</span></button>
                             <button id="btn-music" class="btn-cam-reset" style="display:none">🔊 Música (M)</button>
                         </div>
                     </div>
@@ -1825,7 +1861,7 @@
             if (speed < 0.5) {
                 el.innerHTML = '<b>Calma</b> <small>(sin viento)</small>';
             } else {
-                el.innerHTML = `Viento <b>${speed.toFixed(1)} m/s</b><br>hacia <span class="wd-dir">${DIR_ABBR[idx]}</span> · ${DIR_FULL[idx]}`;
+                el.innerHTML = `Viento <b>${speed.toFixed(1)} m/s</b><br>hacia <span class="wd-dir">${DIR_ABBR[idx]}</span><span class="wd-full"> · ${DIR_FULL[idx]}</span>`;
             }
             const level = speed < 0.5 ? 0 : Math.min(5, Math.ceil(speed / 1.3));
             document.querySelectorAll('#wind-bars i').forEach((b, i) => {
@@ -2119,7 +2155,7 @@
         document.getElementById('btn-fire').addEventListener('click', fireShot);
         document.getElementById('btn-cam-reset').addEventListener('click', () => resetCameraView());
 
-        // Colapsar el panel de controles (móvil vertical)
+        // Colapsar el panel de controles (móvil vertical y horizontal)
         const panelEl = document.getElementById('controls-panel');
         const panelToggle = document.getElementById('btn-panel-toggle');
         panelToggle.addEventListener('click', () => {
