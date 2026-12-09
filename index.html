@@ -12,13 +12,14 @@
             padding: 0;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
             -webkit-tap-highlight-color: transparent;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        :root { --rose: 124px; }
-        body[data-layout="portrait"] { --rose: 84px; }
-        body[data-layout="compact"]  { --rose: 68px; }
+        :root { --rose: 124px; --pad: 152px; --pm-h: 176px; --pm-w: 56px; --fire: 98px; }
+        body[data-layout="portrait"] { --rose: 84px;  --pad: 138px; --pm-h: 156px; --pm-w: 54px; --fire: 92px; }
+        body[data-layout="compact"]  { --rose: 56px;  --pad: 112px; --pm-h: 106px; --pm-w: 50px; --fire: 78px; }
 
         body, html {
             width: 100%;
@@ -68,9 +69,34 @@
             100% { opacity: 0; transform: translate(-50%, -62%) scale(1); }
         }
 
-        /* ================= HUD ================= */
+        /* ================= TIMER: BARRA SUPERIOR + CUENTA REGRESIVA GRANDE ================= */
+        #timer-bar {
+            position: fixed; top: 0; left: 0; right: 0; height: 6px; z-index: 4;
+            pointer-events: none; background: rgba(255,255,255,0.07);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        #timer-bar.on { opacity: 1; }
+        #timer-bar i {
+            display: block; height: 100%; width: 100%; background: #4ade80;
+            transform-origin: left center; box-shadow: 0 0 12px rgba(255,255,255,0.35);
+        }
+        #count-big {
+            position: fixed; left: 50%; top: 40%; z-index: 6; pointer-events: none;
+            font-size: 110px; font-weight: 900; color: #ff5a5f; opacity: 0;
+            transform: translate(-50%, -50%);
+            text-shadow: 0 6px 30px rgba(0,0,0,0.85), 0 0 36px rgba(255,90,95,0.7);
+        }
+        #count-big.pop { animation: countPop 0.9s ease-out; }
+        @keyframes countPop {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+            18%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            70%  { opacity: 0.9; }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+
+        /* ================= HUD SUPERIOR ================= */
         #hud {
-            position: fixed; inset: 0;
+            position: fixed; inset: 0; z-index: 3;
             pointer-events: none; display: flex; flex-direction: column;
             justify-content: space-between; padding: 16px;
             touch-action: manipulation;
@@ -140,66 +166,195 @@
 
         .btn-cam-reset {
             pointer-events: auto; background: #243b53; border: 1px solid #486581;
-            color: #d9e2ec; font-size: 11px; padding: 5px 10px; border-radius: 4px;
+            color: #d9e2ec; font-size: 12px; padding: 5px 10px; border-radius: 6px;
             cursor: pointer; transition: background 0.2s; touch-action: manipulation;
         }
         .btn-cam-reset:hover { background: #334e68; color: #fff; }
-
-        .controls-panel {
-            pointer-events: auto; position: relative;
-            background: linear-gradient(160deg, rgba(20,32,50,0.95), rgba(10,17,28,0.95));
-            border: 2px solid #334e68; border-radius: 14px; padding: 14px 20px;
-            color: #f0f4f8; display: flex; align-items: center; justify-content: center;
-            flex-wrap: wrap; gap: 14px 20px; align-self: center; max-width: 100%;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-        }
-        .input-group { display: flex; flex-direction: column; gap: 4px; min-width: 125px; flex: 1 1 110px; }
-        .input-group label { font-size: 11px; font-weight: 600; color: #bcccdc; text-transform: uppercase; white-space: nowrap; }
-        .slider-val { font-size: 13px; color: #ffd166; font-weight: bold; }
-
-        input[type="range"] {
-            -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px;
-            background: #243b53; outline: none; touch-action: pan-x;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
-            background: #ffd166; cursor: pointer; border: 2px solid #102a43;
-            box-shadow: 0 0 8px rgba(255,209,102,0.6);
-        }
-        input[type="range"]::-moz-range-thumb {
-            width: 16px; height: 16px; border-radius: 50%;
-            background: #ffd166; cursor: pointer; border: 2px solid #102a43;
-            box-shadow: 0 0 8px rgba(255,209,102,0.6);
-        }
         @media (pointer: coarse) {
-            input[type="range"] { height: 10px; border-radius: 5px; }
-            input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; }
-            input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; }
+            .btn-cam-reset { min-width: 40px; min-height: 36px; font-size: 15px; }
         }
 
-        .fire-btn {
-            background: linear-gradient(135deg, #ef476f, #d90429); color: #fff; border: none;
-            padding: 12px 26px; font-size: 17px; font-weight: 800; border-radius: 8px;
-            cursor: pointer; box-shadow: 0 4px 15px rgba(239,71,111,0.5);
-            transition: all 0.2s ease; text-transform: uppercase; letter-spacing: 1px;
-            animation: firePulse 1.6s infinite; touch-action: manipulation;
+        /* ================= DOCK DE CONTROLES (PAD + POTENCIA + FUEGO) ================= */
+        #dock {
+            display: flex; justify-content: center; align-items: flex-end; gap: 44px;
+            pointer-events: none; transition: opacity 0.3s;
         }
-        @keyframes firePulse {
-            0%,100% { box-shadow: 0 4px 15px rgba(239,71,111,0.5); }
-            50% { box-shadow: 0 4px 28px rgba(239,71,111,0.95); }
-        }
-        .fire-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(239,71,111,0.7); }
-        .fire-btn:active { transform: scale(0.97); }
-        .fire-btn:disabled { background: #486581; cursor: not-allowed; box-shadow: none; transform: none; animation: none; }
+        body.firing #dock { opacity: 0.28; }
 
-        .panel-toggle {
-            display: none; position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
-            background: rgba(20,32,50,0.92); border: 1px solid #486581; border-bottom: none;
-            color: #d9e2ec; font-size: 11px; padding: 4px 14px; border-radius: 8px 8px 0 0;
+        #zone-left { position: relative; pointer-events: none; flex: none; }
+        #zone-right { display: flex; align-items: flex-end; gap: 12px; pointer-events: none; flex: none; }
+
+        /* Pad de apuntado */
+        .pad {
+            position: relative; width: var(--pad); height: var(--pad);
+            border-radius: 24px; pointer-events: auto; touch-action: none; cursor: grab;
+            background:
+                radial-gradient(circle at 50% 50%, rgba(255,209,102,0.10), rgba(255,209,102,0) 40%),
+                linear-gradient(160deg, rgba(30,48,74,0.9), rgba(10,17,28,0.92));
+            border: 2px solid #3d5a80;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.55), inset 0 0 22px rgba(80,140,220,0.12);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .pad.dragging { cursor: grabbing; border-color: #ffd166; box-shadow: 0 0 24px rgba(255,209,102,0.5), inset 0 0 22px rgba(255,209,102,0.12); }
+        .pad-grid {
+            position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background:
+                linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.14)) 50% 0 / 1px 100% no-repeat,
+                linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.14)) 0 50% / 100% 1px no-repeat;
+        }
+        .pad-grid::before, .pad-grid::after {
+            content: ''; position: absolute; border-radius: 50%;
+            border: 1px dashed rgba(255,255,255,0.15);
+        }
+        .pad-grid::before { inset: 24%; }
+        .pad-grid::after  { inset: 6%; }
+        .pad-axis { position: absolute; font-size: 10px; color: rgba(255,255,255,0.38); pointer-events: none; line-height: 1; }
+        .ax-t { top: 5px; left: 50%; transform: translateX(-50%); }
+        .ax-b { bottom: 22px; left: 50%; transform: translateX(-50%); }
+        .ax-l { left: 6px; top: 50%; transform: translateY(-50%); }
+        .ax-r { right: 6px; top: 50%; transform: translateY(-50%); }
+        #pad-line {
+            position: absolute; left: 50%; top: 50%; height: 3px; margin-top: -1.5px; width: 0;
+            transform-origin: 0 50%; pointer-events: none; border-radius: 2px;
+            background: linear-gradient(90deg, rgba(255,209,102,0), rgba(255,209,102,0.75));
+        }
+        #pad-dot {
+            position: absolute; width: 28px; height: 28px; border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none; border: 2px solid #102a43;
+            background: radial-gradient(circle at 35% 30%, #fff4c4, #ffd166 55%, #d9a21b);
+            box-shadow: 0 0 16px rgba(255,209,102,0.85), 0 2px 6px rgba(0,0,0,0.6);
+        }
+        .pad.dragging #pad-dot { box-shadow: 0 0 26px rgba(255,209,102,1), 0 2px 6px rgba(0,0,0,0.6); }
+        .pad-read {
+            position: absolute; left: 0; right: 0; bottom: 4px; pointer-events: none;
+            display: flex; justify-content: space-around; font-size: 11px; color: #9fb3c8; font-weight: 700;
+        }
+        .pad-read b { color: #ffd166; font-size: 12px; }
+
+        #btn-tune {
+            position: absolute; left: 0; bottom: calc(100% + 6px); pointer-events: auto;
+            background: rgba(20,32,50,0.9); border: 1px solid #486581; color: #d9e2ec;
+            font-size: 12px; padding: 7px 12px; min-height: 36px; border-radius: 18px;
             cursor: pointer; touch-action: manipulation; white-space: nowrap;
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
         }
+        #btn-tune:active { background: #334e68; }
+
+        /* Barra de potencia */
+        .meter {
+            position: relative; width: var(--pm-w); flex: none;
+            display: flex; flex-direction: column; align-items: center;
+            pointer-events: auto; touch-action: none; cursor: ns-resize;
+            padding-bottom: 14px;
+        }
+        .pm-cap { height: 24px; font-size: 11px; font-weight: 800; color: #bcccdc; letter-spacing: 1px; display: flex; align-items: flex-end; padding-bottom: 6px; }
+        #pm-track {
+            position: relative; width: 26px; height: var(--pm-h); border-radius: 14px;
+            background: #0f2238; border: 2px solid #3d5a80;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.6), 0 4px 14px rgba(0,0,0,0.5);
+        }
+        #pm-fill {
+            position: absolute; inset: 0; border-radius: 12px;
+            background: linear-gradient(to top, #4ade80, #ffd166 55%, #ff5a5f);
+            clip-path: inset(40% 0 0 0);
+        }
+        #pm-thumb {
+            position: absolute; left: 50%; width: var(--pm-w); height: 32px; bottom: 40%;
+            transform: translate(-50%, 50%); border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(180deg, #fff4c4, #ffd166); color: #10202e;
+            font-weight: 900; font-size: 15px; border: 2px solid #102a43;
+            box-shadow: 0 0 14px rgba(255,209,102,0.7), 0 3px 8px rgba(0,0,0,0.6);
+            pointer-events: none;
+        }
+        .meter.dragging #pm-thumb { box-shadow: 0 0 26px rgba(255,209,102,1), 0 3px 8px rgba(0,0,0,0.6); }
+
+        /* Botón de fuego con anillo de tiempo */
+        #fire-wrap { position: relative; width: var(--fire); height: var(--fire); flex: none; pointer-events: none; }
+        #fire-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+        .ring-bg { fill: rgba(10,17,28,0.6); stroke: rgba(255,255,255,0.12); stroke-width: 6; }
+        .ring-fg { fill: none; stroke: #4ade80; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 289.03; stroke-dashoffset: 0; }
+        .fire-btn {
+            position: absolute; inset: 9%; border-radius: 50%; pointer-events: auto; border: none;
+            background: radial-gradient(circle at 35% 28%, #ff7a93, #ef476f 45%, #b3001f);
+            color: #fff; cursor: pointer; touch-action: manipulation;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+            box-shadow: 0 4px 16px rgba(239,71,111,0.6), inset 0 -4px 10px rgba(0,0,0,0.25);
+            transition: transform 0.15s;
+            animation: firePulse 1.6s infinite;
+        }
+        .fire-btn b { font-size: calc(var(--fire) * 0.30); font-weight: 900; }
+        .fire-btn small { font-size: calc(var(--fire) * 0.125); letter-spacing: 1px; font-weight: 800; opacity: 0.95; }
+        @keyframes firePulse {
+            0%,100% { box-shadow: 0 4px 16px rgba(239,71,111,0.5), inset 0 -4px 10px rgba(0,0,0,0.25); }
+            50% { box-shadow: 0 4px 30px rgba(239,71,111,1), inset 0 -4px 10px rgba(0,0,0,0.25); }
+        }
+        .fire-btn:active { transform: scale(0.93); }
+        .fire-btn:disabled { background: #486581; cursor: not-allowed; box-shadow: none; animation: none; transform: none; opacity: 0.9; }
+        #fire-wrap.urgent .fire-btn { animation: urgentPulse 0.45s infinite alternate; }
+        @keyframes urgentPulse { from { transform: scale(1); } to { transform: scale(1.08); box-shadow: 0 0 34px rgba(255,90,95,1); } }
+
+        /* Panel de ajuste fino */
+        #tune-panel {
+            display: none; position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
+            bottom: calc(var(--pad) + 76px);
+            background: linear-gradient(160deg, rgba(20,32,50,0.97), rgba(10,17,28,0.97));
+            border: 2px solid #3d5a80; border-radius: 14px; padding: 10px 12px; color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        #tune-panel.open { display: block; animation: tuneIn 0.18s ease-out; }
+        @keyframes tuneIn { from { opacity: 0; } to { opacity: 1; } }
+        .tune-title { font-size: 12px; color: #9fb3c8; margin-bottom: 8px; }
+        .tune-title b { color: #ffd166; font-size: 13px; }
+        .tune-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stp { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.05); border: 1px solid #334e68; border-radius: 12px; padding: 4px; }
+        .stp-b {
+            width: 46px; height: 46px; border-radius: 10px; border: none; background: #243b53;
+            color: #ffd166; font-size: 26px; font-weight: 900; line-height: 1; cursor: pointer; touch-action: manipulation;
+        }
+        .stp-b:active { background: #ffd166; color: #10202e; }
+        .stp-m { min-width: 66px; text-align: center; }
+        .stp-m small { display: block; font-size: 10px; color: #9fb3c8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stp-m b { font-size: 17px; color: #ffd166; }
+
+        /* Ayuda inicial */
+        #coach {
+            position: fixed; z-index: 7; left: 50%; transform: translateX(-50%);
+            bottom: calc(var(--pad) + 60px); width: min(380px, 92vw);
+            background: rgba(13,22,35,0.96); border: 2px solid #ffd166; border-radius: 14px;
+            padding: 12px 14px; color: #fff; font-size: 13px; line-height: 1.35;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            display: none; pointer-events: auto; cursor: pointer;
+        }
+        #coach.show { display: block; animation: tuneIn 0.25s ease-out; }
+        .co-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+        .co-row span { font-size: 20px; width: 26px; text-align: center; flex: none; }
+        .co-row p b { color: #ffd166; }
+        #coach small { display: block; text-align: center; color: #627d98; font-size: 11px; margin-top: 4px; }
+        .only-desktop { display: none; }
+        body:not(.is-touch) .only-desktop { display: flex; }
+
+        /* Ajustes */
+        #settings-modal {
+            position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
+            background: rgba(5,9,15,0.72); pointer-events: auto;
+        }
+        .sm-box {
+            background: #102a43; border: 2px solid #3d5a80; border-radius: 14px; padding: 18px 20px;
+            width: min(92vw, 380px); max-height: 92vh; overflow: auto; color: #fff;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        }
+        .sm-box h2 { font-size: 20px; color: #ffd166; margin-bottom: 12px; }
+        .sm-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        .set-row {
+            display: flex; justify-content: space-between; align-items: center; width: 100%;
+            min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid #334e68;
+            background: #16314d; color: #e6eef7; font-size: 15px; cursor: pointer; touch-action: manipulation;
+        }
+        .set-row:active { background: #1f4468; }
+        .set-row b { color: #ffd166; }
 
         #rotate-hint {
             position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(0.9);
@@ -226,7 +381,7 @@
         .restart-btn {
             margin-top: 20px; background: #06d6a0; border: none; color: #0b131e;
             padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer;
-            touch-action: manipulation;
+            touch-action: manipulation; min-height: 44px;
         }
 
         /* ================= DESKTOP ESTRECHO ================= */
@@ -260,15 +415,14 @@
         body[data-layout="portrait"] .wind-bars i { width: 14px; }
         body[data-layout="portrait"] .camera-tip { display: none; }
         body[data-layout="portrait"] .lbl-long { display: none; }
-        body[data-layout="portrait"] .controls-panel {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; width: 100%;
-            padding: 10px 14px; border-radius: 12px; align-self: stretch; margin-top: 26px;
+        body[data-layout="portrait"] #dock { justify-content: space-between; gap: 0; }
+        body[data-layout="portrait"] #tune-panel {
+            left: 8px; right: 8px; transform: none;
+            bottom: calc(var(--pad) + 62px + env(safe-area-inset-bottom));
         }
-        body[data-layout="portrait"] .input-group { min-width: 0; }
-        body[data-layout="portrait"] .fire-btn { grid-column: 1 / -1; padding: 14px; font-size: 18px; min-height: 52px; }
-        body[data-layout="portrait"] .panel-toggle { display: block; }
-        body[data-layout="portrait"] .controls-panel.collapsed .input-group { display: none; }
+        body[data-layout="portrait"] #coach { bottom: calc(var(--pad) + 64px + env(safe-area-inset-bottom)); }
         body[data-layout="portrait"] #banner { font-size: 28px; top: 36%; letter-spacing: 1px; }
+        body[data-layout="portrait"] #count-big { font-size: 84px; }
         body[data-layout="portrait"] .float-text.dmg { font-size: 26px; }
         body[data-layout="portrait"] .modal-content { padding: 22px 26px; }
         body[data-layout="portrait"] .modal-content h1 { font-size: 26px; }
@@ -278,7 +432,7 @@
             padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
                      max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
         }
-        body[data-layout="compact"] .hud-header { gap: 6px; }
+        body[data-layout="compact"] .hud-header { gap: 6px; position: relative; }
         body[data-layout="compact"] .player-card { min-width: 0; flex: 0 1 170px; padding: 6px 10px; border-width: 1px; border-left-width: 5px; }
         body[data-layout="compact"] .player-card.active { transform: none; border-width: 2px; border-left-width: 5px; }
         body[data-layout="compact"] .player-top { margin-bottom: 4px; }
@@ -286,68 +440,67 @@
         body[data-layout="compact"] .pn-long { display: none; }
         body[data-layout="compact"] .hp-text { font-size: 12px; }
         body[data-layout="compact"] .health-bar-container { height: 8px; }
-        body[data-layout="compact"] .center-info { padding: 4px 10px; border-radius: 8px; }
-        body[data-layout="compact"] .wind-widget { gap: 8px; }
-        body[data-layout="compact"] .center-text { gap: 2px; }
-        body[data-layout="compact"] .turn-announcer { font-size: 12px; }
-        body[data-layout="compact"] .wind-gauge { font-size: 11px; line-height: 1.2; }
-        body[data-layout="compact"] .wind-gauge b { font-size: 12px; }
-        body[data-layout="compact"] .wind-bars { height: 6px; }
-        body[data-layout="compact"] .wind-bars i { width: 12px; }
-        body[data-layout="compact"] .camera-tip { display: none; }
-        body[data-layout="compact"] .lbl-long { display: none; }
-        body[data-layout="compact"] .btn-cam-reset { font-size: 10px; padding: 3px 8px; }
-        body[data-layout="compact"] .controls-panel { flex-wrap: nowrap; gap: 12px; padding: 6px 12px; border-radius: 10px; width: min(100%, 780px); }
-        body[data-layout="compact"] .input-group { min-width: 0; gap: 2px; }
-        body[data-layout="compact"] .input-group label { font-size: 10px; }
-        body[data-layout="compact"] .fire-btn { padding: 10px 18px; font-size: 15px; flex: none; }
-        body[data-layout="compact"] #banner { font-size: 26px; top: 30%; }
-        body[data-layout="compact"] .float-text.dmg { font-size: 24px; }
-        body[data-layout="compact"] .modal-content { padding: 16px 28px; }
-        body[data-layout="compact"] .modal-content h1 { font-size: 24px; margin-bottom: 6px; }
-        body[data-layout="compact"] .restart-btn { margin-top: 10px; padding: 9px 18px; }
 
-        /* ================= MÓVIL HORIZONTAL v2: HUD MÁS LIMPIO ================= */
-        body[data-layout="compact"] { --rose: 56px; }
-
-        body[data-layout="compact"] .hud-header { position: relative; }
-
-        /* El panel central sale del flujo y se pega a la esquina, bajo la tarjeta del J1 */
+        /* El panel del viento sale del centro y se pega bajo la tarjeta del J1 */
         body[data-layout="compact"] .center-info {
             position: absolute; top: 100%; left: 0; margin-top: 6px;
             padding: 3px 8px 3px 4px; border-radius: 8px;
-            background: rgba(10,17,28,0.55);
-            border-color: rgba(51,78,104,0.6);
-            box-shadow: none;
-            backdrop-filter: none; -webkit-backdrop-filter: none;
+            background: rgba(10,17,28,0.55); border-color: rgba(51,78,104,0.6);
+            box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
         }
+        body[data-layout="compact"] .wind-widget { gap: 6px; }
+        body[data-layout="compact"] .center-text { gap: 2px; }
+        body[data-layout="compact"] .wind-gauge { font-size: 10px; line-height: 1.2; }
+        body[data-layout="compact"] .wind-gauge b { font-size: 11px; }
         body[data-layout="compact"] .turn-announcer,
         body[data-layout="compact"] .wind-bars,
         body[data-layout="compact"] .wd-full,
-        body[data-layout="compact"] .lbl-short { display: none; }
+        body[data-layout="compact"] .lbl-short,
+        body[data-layout="compact"] .lbl-long,
+        body[data-layout="compact"] .camera-tip { display: none; }
+        body[data-layout="compact"] .btn-cam-reset { font-size: 14px; padding: 2px 8px; min-height: 32px; }
 
-        body[data-layout="compact"] .wind-widget { gap: 6px; }
-        body[data-layout="compact"] .wind-gauge { font-size: 10px; line-height: 1.2; }
-        body[data-layout="compact"] .wind-gauge b { font-size: 11px; }
-        body[data-layout="compact"] .btn-cam-reset { font-size: 12px; padding: 2px 8px; }
-
-        /* Controles: thumbs más chicos para que no tapen las etiquetas */
-        body[data-layout="compact"] .input-group { gap: 8px; }
-        @media (pointer: coarse) {
-            body[data-layout="compact"] input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
-            body[data-layout="compact"] input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+        body[data-layout="compact"] #dock { justify-content: space-between; gap: 0; }
+        body[data-layout="compact"] .pad { border-radius: 18px; }
+        body[data-layout="compact"] #pad-dot { width: 24px; height: 24px; }
+        body[data-layout="compact"] .pad-read { font-size: 10px; }
+        body[data-layout="compact"] .pad-read b { font-size: 11px; }
+        body[data-layout="compact"] .pm-cap { height: 18px; padding-bottom: 3px; font-size: 10px; }
+        body[data-layout="compact"] #pm-thumb { height: 28px; font-size: 14px; }
+        body[data-layout="compact"] #btn-tune { padding: 5px 10px; font-size: 11px; }
+        body[data-layout="compact"] #btn-tune span { display: none; }
+        body[data-layout="compact"] #tune-panel {
+            transform: none; padding: 8px 10px;
+            left: calc(max(10px, env(safe-area-inset-left)) + var(--pad) + 14px);
+            bottom: max(6px, env(safe-area-inset-bottom));
         }
-
-        /* Botón para ocultar los controles también en horizontal */
-        body[data-layout="compact"] .panel-toggle { display: block; top: -22px; font-size: 10px; padding: 3px 12px; }
-        body[data-layout="compact"] .controls-panel.collapsed .input-group { display: none; }
-        body[data-layout="compact"] .controls-panel.collapsed { width: auto; }
+        body[data-layout="compact"] .tune-title { margin-bottom: 5px; }
+        body[data-layout="compact"] .tune-title small { display: none; }
+        body[data-layout="compact"] .stp-b { width: 40px; height: 40px; font-size: 22px; }
+        body[data-layout="compact"] .stp-m { min-width: 56px; }
+        body[data-layout="compact"] #coach {
+            bottom: max(8px, env(safe-area-inset-bottom)); width: min(360px, calc(100vw - var(--pad) - 210px));
+            padding: 8px 10px; font-size: 11px;
+        }
+        body[data-layout="compact"] .co-row { margin-bottom: 3px; gap: 8px; }
+        body[data-layout="compact"] .co-row span { font-size: 16px; }
+        body[data-layout="compact"] #banner { font-size: 26px; top: 30%; }
+        body[data-layout="compact"] #count-big { font-size: 64px; top: 42%; }
+        body[data-layout="compact"] .float-text.dmg { font-size: 24px; }
+        body[data-layout="compact"] .sm-grid { grid-template-columns: 1fr 1fr; }
+        body[data-layout="compact"] .sm-box { width: min(92vw, 520px); padding: 12px 16px; }
+        body[data-layout="compact"] .sm-box h2 { font-size: 17px; margin-bottom: 8px; }
+        body[data-layout="compact"] .modal-content { padding: 16px 28px; }
+        body[data-layout="compact"] .modal-content h1 { font-size: 24px; margin-bottom: 6px; }
+        body[data-layout="compact"] .restart-btn { margin-top: 10px; padding: 9px 18px; }
     </style>
 </head>
 <body data-layout="desktop">
     <div id="canvas-container"></div>
     <div id="vignette"></div>
     <div id="hit-flash"></div>
+    <div id="timer-bar"><i></i></div>
+    <div id="count-big"></div>
 
     <div id="hud">
         <div class="hud-header">
@@ -370,7 +523,8 @@
                         <div id="wind-bars" class="wind-bars"><i></i><i></i><i></i><i></i><i></i></div>
                         <div id="camera-tip" class="camera-tip"></div>
                         <div class="btn-row">
-                            <button id="btn-cam-reset" class="btn-cam-reset">🎯<span class="lbl-long"> Restablecer</span> <span class="lbl-short">cámara</span></button>
+                            <button id="btn-cam-reset" class="btn-cam-reset" aria-label="Restablecer cámara">🎯<span class="lbl-long"> Cámara</span></button>
+                            <button id="btn-settings" class="btn-cam-reset" aria-label="Ajustes">⚙<span class="lbl-long"> Ajustes</span></button>
                             <button id="btn-music" class="btn-cam-reset" style="display:none">🔊 Música (M)</button>
                         </div>
                     </div>
@@ -388,25 +542,84 @@
             </div>
         </div>
 
-        <div id="controls-panel" class="controls-panel">
-            <button id="btn-panel-toggle" class="panel-toggle">▾ Ocultar controles</button>
-            <div class="input-group">
-                <label>Potencia: <span id="val-power" class="slider-val">55</span></label>
-                <input type="range" id="input-power" min="20" max="100" value="55">
+        <div id="dock">
+            <div id="zone-left">
+                <button id="btn-tune" aria-label="Ajuste fino">🎚 <span>Ajuste fino</span></button>
+                <div id="aim-pad" class="pad" aria-label="Pad de apuntado">
+                    <div class="pad-grid"></div>
+                    <span class="pad-axis ax-t">▲</span>
+                    <span class="pad-axis ax-b">▼</span>
+                    <span class="pad-axis ax-l">◀</span>
+                    <span class="pad-axis ax-r">▶</span>
+                    <div id="pad-line"></div>
+                    <div id="pad-dot"></div>
+                    <div class="pad-read"><span>↔ <b id="rd-yaw">0°</b></span><span>↕ <b id="rd-pitch">45°</b></span></div>
+                </div>
             </div>
-            <div class="input-group">
-                <label>Elevación: <span id="val-pitch" class="slider-val">45°</span></label>
-                <input type="range" id="input-pitch" min="5" max="85" value="45">
+
+            <div id="zone-right">
+                <div id="power-meter" class="meter" aria-label="Potencia">
+                    <div class="pm-cap">⚡ POT</div>
+                    <div id="pm-track">
+                        <div id="pm-fill"></div>
+                        <div id="pm-thumb"><span id="pm-val">55</span></div>
+                    </div>
+                </div>
+                <div id="fire-wrap">
+                    <svg id="fire-ring" viewBox="0 0 100 100">
+                        <circle class="ring-bg" cx="50" cy="50" r="46"></circle>
+                        <circle id="ring-fg" class="ring-fg" cx="50" cy="50" r="46"></circle>
+                    </svg>
+                    <button id="btn-fire" class="fire-btn"><b id="fire-count">💥</b><small>FUEGO</small></button>
+                </div>
             </div>
-            <div class="input-group">
-                <label>Azimut: <span id="val-yaw" class="slider-val">0°</span></label>
-                <input type="range" id="input-yaw" min="-75" max="75" value="0">
+        </div>
+    </div>
+
+    <div id="tune-panel">
+        <div class="tune-title"><b>🎚 Ajuste fino</b> <small>· mantén pulsado para repetir</small></div>
+        <div class="tune-grid">
+            <div class="stp">
+                <button class="stp-b" data-k="power" data-d="-1">−</button>
+                <div class="stp-m"><small>Potencia</small><b id="st-power">55</b></div>
+                <button class="stp-b" data-k="power" data-d="1">+</button>
             </div>
-            <div class="input-group">
-                <label>Inclinación: <span id="val-roll" class="slider-val">0°</span></label>
-                <input type="range" id="input-roll" min="-25" max="25" value="0">
+            <div class="stp">
+                <button class="stp-b" data-k="pitch" data-d="-1">−</button>
+                <div class="stp-m"><small>Elevación</small><b id="st-pitch">45°</b></div>
+                <button class="stp-b" data-k="pitch" data-d="1">+</button>
             </div>
-            <button id="btn-fire" class="fire-btn">¡FUEGO!</button>
+            <div class="stp">
+                <button class="stp-b" data-k="yaw" data-d="-1">◀</button>
+                <div class="stp-m"><small>Azimut</small><b id="st-yaw">0°</b></div>
+                <button class="stp-b" data-k="yaw" data-d="1">▶</button>
+            </div>
+            <div class="stp">
+                <button class="stp-b" data-k="roll" data-d="-1">−</button>
+                <div class="stp-m"><small>Inclinación</small><b id="st-roll">0°</b></div>
+                <button class="stp-b" data-k="roll" data-d="1">+</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="coach">
+        <div class="co-row"><span>👆</span><p><b>Arrastra el pad</b> para apuntar (↔ gira · ↕ eleva)</p></div>
+        <div class="co-row"><span>⚡</span><p><b>Desliza la barra</b> para ajustar la potencia</p></div>
+        <div class="co-row"><span>💥</span><p><b>¡FUEGO!</b> antes de que se acabe el tiempo… o dispara solo</p></div>
+        <div class="co-row only-desktop"><span>⌨️</span><p>Flechas: apuntar · W/S: potencia · Espacio: fuego</p></div>
+        <small>Toca para cerrar</small>
+    </div>
+
+    <div id="settings-modal">
+        <div class="sm-box">
+            <h2>⚙ Ajustes</h2>
+            <div class="sm-grid">
+                <button id="set-sound" class="set-row"><span>🔊 Sonido</span><b>ON</b></button>
+                <button id="set-vib" class="set-row"><span>📳 Vibración</span><b>ON</b></button>
+                <button id="set-time" class="set-row"><span>⏱ Tiempo por turno</span><b>10 s</b></button>
+                <button id="set-help" class="set-row"><span>❓ Ver ayuda</span><b>›</b></button>
+            </div>
+            <button id="set-close" class="restart-btn" style="width:100%">Cerrar</button>
         </div>
     </div>
 
@@ -428,8 +641,9 @@
 
     <script>
         /* ==========================================================================
-           0. UTILIDADES, DETECCIÓN DE DISPOSITIVO Y LAYOUT
+           0. UTILIDADES, AJUSTES, DETECCIÓN DE DISPOSITIVO Y LAYOUT
            ========================================================================== */
+        const $ = (id) => document.getElementById(id);
         const sstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
         const rand = (a, b) => a + Math.random() * (b - a);
         const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -438,8 +652,18 @@
             return new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a));
         }
 
+        // Ajustes persistentes
+        const SETTINGS_KEY = 'bb3d_settings_v1';
+        const TURN_TIME_OPTIONS = [10, 15, 20, 30, 0];   // 0 = sin límite
+        const settings = { sound: true, vibrate: true, turnTime: 10 };
+        try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
+        if (!TURN_TIME_OPTIONS.includes(settings.turnTime)) settings.turnTime = 10;
+        function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+        function vibrate(p) { if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+
         const IS_TOUCH = (navigator.maxTouchPoints || 0) > 0 && window.matchMedia('(pointer: coarse)').matches;
         const IS_MOBILE = IS_TOUCH || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        document.body.classList.toggle('is-touch', IS_TOUCH);
 
         // 'desktop' | 'portrait' (celular vertical) | 'compact' (celular horizontal)
         let layoutMode = 'desktop';
@@ -453,7 +677,7 @@
         }
         updateLayout();
 
-        document.getElementById('camera-tip').innerText = IS_TOUCH
+        $('camera-tip').innerText = IS_TOUCH
             ? '👆 1 dedo: rotar · 2 dedos: zoom / panear'
             : '🖱️ Click Izq: Rotar | Click Der: Panear | Rueda: Zoom';
 
@@ -478,6 +702,7 @@
                 if (this.ctx.state === 'suspended') this.ctx.resume();
             }
             playFire() {
+                if (!settings.sound) return;
                 this.init();
                 const t = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
@@ -491,6 +716,7 @@
                 osc.start(); osc.stop(t + 0.35);
             }
             playExplosion() {
+                if (!settings.sound) return;
                 this.init();
                 const t = this.ctx.currentTime;
                 const bufferSize = this.ctx.sampleRate * 0.9;
@@ -518,6 +744,7 @@
                 o.start(); o.stop(t + 0.5);
             }
             playHit() {
+                if (!settings.sound) return;
                 this.init();
                 const t = this.ctx.currentTime;
                 [900, 1350, 1800].forEach((f) => {
@@ -531,6 +758,36 @@
                     o.start(); o.stop(t + 0.3);
                 });
             }
+            // Beep de cuenta regresiva (el último, más agudo)
+            playTick(high) {
+                if (!settings.sound) return;
+                this.init();
+                const t = this.ctx.currentTime;
+                const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(high ? 1318 : 880, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.2, t + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(t); o.stop(t + 0.15);
+            }
+            // "Ding" suave al comenzar un turno
+            playTurn() {
+                if (!settings.sound) return;
+                this.init();
+                const t = this.ctx.currentTime;
+                [[660, 0], [880, 0.1]].forEach(([f, d]) => {
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(f, t + d);
+                    g.gain.setValueAtTime(0.0001, t + d);
+                    g.gain.exponentialRampToValueAtTime(0.13, t + d + 0.015);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.22);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(t + d); o.stop(t + d + 0.24);
+                });
+            }
         }
         const sfx = new SoundFX();
 
@@ -540,13 +797,14 @@
             bgm = new Audio(MUSIC_URL);
             bgm.loop = true;
             bgm.volume = 0.35;
-            const btn = document.getElementById('btn-music');
+            bgm.muted = !settings.sound;
+            const btn = $('btn-music');
             btn.style.display = 'inline-block';
             btn.addEventListener('click', toggleMusic);
         }
         function toggleMusic() {
             if (!bgm) return;
-            const btn = document.getElementById('btn-music');
+            const btn = $('btn-music');
             if (bgm.paused) { bgm.play().catch(() => {}); btn.innerText = '🔊 Música (M)'; }
             else { bgm.pause(); btn.innerText = '🔇 Música (M)'; }
         }
@@ -554,7 +812,7 @@
         function unlockAudio() {
             if (audioUnlocked) return;
             audioUnlocked = true;
-            sfx.init();
+            if (settings.sound) sfx.init();
             if (bgm) bgm.play().catch(() => {});
         }
         window.addEventListener('pointerdown', unlockAudio);
@@ -576,6 +834,8 @@
             trailFraction: 0.75,
             platformFlat: 5.8,
             platformBlend: 12,
+            turnGrace: 1.2,            // segundos extra al inicio del turno (la cámara se acomoda)
+            padReach: 1.6,             // cuántos "anchos de pad" hay que arrastrar para recorrer todo el rango
             // Rendimiento (móvil usa valores menores)
             maxParticles: IS_MOBILE ? 450 : 900,
             maxTrees: IS_MOBILE ? 70 : 110,
@@ -583,6 +843,8 @@
             shadowMap: IS_MOBILE ? 1024 : 2048,
             maxPixelRatio: IS_MOBILE ? 1.5 : 2
         };
+
+        const AIM_LIMITS = { power: [20, 100], pitch: [5, 85], yaw: [-75, 75], roll: [-25, 25] };
 
         const state = {
             activePlayer: 1,
@@ -600,7 +862,7 @@
         /* ==========================================================================
            3. THREE.JS, CÁMARA Y LUCES
            ========================================================================== */
-        const container = document.getElementById('canvas-container');
+        const container = $('canvas-container');
         const scene = new THREE.Scene();
         const HORIZON_COLOR = 0xc9926f;
         scene.fog = new THREE.FogExp2(HORIZON_COLOR, 0.0052);
@@ -732,8 +994,7 @@
             g.textAlign = 'center'; g.textBaseline = 'middle';
             if (!ring) { g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineJoin = 'round'; g.strokeText(letter, 64, 68); }
             g.fillStyle = color; g.fillText(letter, 64, 68);
-            const t = new THREE.CanvasTexture(c);
-            return t;
+            return new THREE.CanvasTexture(c);
         }
         // Hoja de árbol (en tonos claros: se tiñe con el color por instancia)
         function makeLeafTexture() {
@@ -1156,7 +1417,6 @@
                 l.x += l.vx * dt; l.y += l.vy * dt; l.z += l.vz * dt;
                 l.rx += l.sx * dt * spinK; l.ry += l.sy * dt * spinK; l.rz += l.sz * dt * spinK;
 
-                // Envolver en el volumen de juego (reaparece con fundido)
                 if (l.x > LEAF_BX) { l.x -= 2 * LEAF_BX; l.age = 0; }
                 else if (l.x < -LEAF_BX) { l.x += 2 * LEAF_BX; l.age = 0; }
                 if (l.z > LEAF_BZ) { l.z -= 2 * LEAF_BZ; l.age = 0; }
@@ -1181,7 +1441,7 @@
         const particles = [];
         const debrisList = [];
         const effects = [];
-        const fxLayer = document.getElementById('fx-layer');
+        const fxLayer = $('fx-layer');
 
         const mkMat = (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 1, flatShading: true });
         const dirtMats = [0x4a3b2c, 0x5c4a37, 0x2e2a25, 0x6b6257].map(mkMat);
@@ -1203,7 +1463,7 @@
             particles.push({
                 sp, vel: o.vel ? o.vel.clone() : new THREE.Vector3(), life: o.life, maxLife: o.life,
                 s0: o.s0, s1: o.s1, o0: o.o0, g: o.g || 0, drag: o.drag || 0, spin: o.spin || 0,
-                windK: o.map === smokeTex ? 0.45 : 0,   // el humo se desplaza con el viento
+                windK: o.map === smokeTex ? 0.45 : 0,
                 c0: new THREE.Color(o.color), c1: o.color2 ? new THREE.Color(o.color2) : null
             });
         }
@@ -1275,6 +1535,10 @@
         const lastShake = new THREE.Vector3();
         function addShake(a) { shake = Math.min(2.6, shake + a); }
 
+        // Cámara lenta (impactos directos y destrucción de tanques)
+        let timeScale = 1, slowRemain = 0, slowTarget = 1;
+        function slowMo(seconds, scale) { slowRemain = seconds; slowTarget = scale; }
+
         function createExplosion(pos, power = 1) {
             sfx.playExplosion();
             fxLight.position.copy(pos); fxLight.position.y += 2;
@@ -1341,7 +1605,7 @@
             });
         }
 
-        const bannerEl = document.getElementById('banner');
+        const bannerEl = $('banner');
         function showBanner(text, color = '#ffd166') {
             bannerEl.textContent = text;
             bannerEl.style.color = color;
@@ -1350,7 +1614,7 @@
             bannerEl.classList.add('show');
         }
         function flashScreen() {
-            const el = document.getElementById('hit-flash');
+            const el = $('hit-flash');
             el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
         }
 
@@ -1617,7 +1881,7 @@
         /* ==========================================================================
            6b. ROSA DE LOS VIENTOS 3D (HUD)
            ========================================================================== */
-        const roseCanvas = document.getElementById('rose-canvas');
+        const roseCanvas = $('rose-canvas');
         let roseRenderer = null;
         try {
             roseRenderer = new THREE.WebGLRenderer({ canvas: roseCanvas, alpha: true, antialias: true });
@@ -1631,14 +1895,13 @@
         roseScene.add(new THREE.AmbientLight(0xffffff, 0.7));
         const roseKey = new THREE.DirectionalLight(0xffffff, 1.0);
         roseKey.position.set(2, 3, 2.5);
-        roseCam.add(roseKey);                     // la luz acompaña a la cámara: siempre bien iluminada
+        roseCam.add(roseKey);
         const roseGroup = new THREE.Group();
         roseScene.add(roseGroup);
 
         const roseGold = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.8 });
 
         (function buildRose() {
-            // Disco base y aros
             const disc = new THREE.Mesh(
                 new THREE.CylinderGeometry(1.25, 1.3, 0.16, 64),
                 new THREE.MeshStandardMaterial({ color: 0x10203a, roughness: 0.5, metalness: 0.4 })
@@ -1652,7 +1915,6 @@
             ring2.position.y = 0.01;
             roseGroup.add(ring2);
 
-            // Marcas cada 22.5°
             for (let i = 0; i < 16; i++) {
                 const major = i % 4 === 0;
                 const tick = new THREE.Mesh(new THREE.BoxGeometry(major ? 0.07 : 0.04, 0.04, major ? 0.2 : 0.12), roseGold);
@@ -1662,7 +1924,6 @@
                 roseGroup.add(tick);
             }
 
-            // Puntas de la estrella (pirámides planas). La punta apunta a -Z (Norte)
             function pointGeo(len, w) {
                 const g = new THREE.ConeGeometry(w, len, 4);
                 g.translate(0, len / 2, 0);
@@ -1676,11 +1937,11 @@
             const matSub = new THREE.MeshStandardMaterial({ color: 0x8aa0bd, roughness: 0.5, metalness: 0.3 });
             for (let k = 0; k < 4; k++) {
                 const m = new THREE.Mesh(mainGeo, k === 0 ? matN : matMain);
-                m.rotation.y = -k * Math.PI / 2;            // N, E, S, O
+                m.rotation.y = -k * Math.PI / 2;
                 m.position.y = 0.08;
                 roseGroup.add(m);
                 const s = new THREE.Mesh(subGeo, matSub);
-                s.rotation.y = -Math.PI / 4 - k * Math.PI / 2;   // NE, SE, SO, NO
+                s.rotation.y = -Math.PI / 4 - k * Math.PI / 2;
                 s.position.y = 0.06;
                 roseGroup.add(s);
             }
@@ -1688,7 +1949,6 @@
             cap.position.y = 0.16;
             roseGroup.add(cap);
 
-            // Letras cardinales (siempre de cara a la cámara)
             [['N', 0, -1.52, '#ff5a5f'], ['E', 1.52, 0, '#ffe9a8'], ['S', 0, 1.52, '#ffe9a8'], ['O', -1.52, 0, '#ffe9a8']]
                 .forEach(([l, x, z, c]) => {
                     const s = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1701,7 +1961,6 @@
                 });
         })();
 
-        // Flecha de viento (apunta hacia donde sopla)
         const windArrowMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x1f6b3a, roughness: 0.4, metalness: 0.2 });
         const windArrowRoot = new THREE.Group();
         windArrowRoot.position.y = 0.46;
@@ -1718,7 +1977,6 @@
 
         function updateRose(dt, time) {
             if (!roseRenderer) return;
-            // La cámara de la rosa replica el azimut de la cámara principal
             const dx = camera.position.x - controls.target.x;
             const dz = camera.position.z - controls.target.z;
             const az = Math.atan2(dx, dz);
@@ -1726,7 +1984,6 @@
             roseCam.position.set(Math.sin(az) * Math.cos(elev) * dist, Math.sin(elev) * dist, Math.cos(az) * Math.cos(elev) * dist);
             roseCam.lookAt(0, 0, 0);
 
-            // Flecha de viento
             const wx = state.wind.x, wz = state.wind.z;
             const speed = Math.hypot(wx, wz);
             const t = clamp(speed / 6.3, 0, 1);
@@ -1765,7 +2022,7 @@
         }
 
         /* ==========================================================================
-           7. ESTELA DE APUNTADO (3/4 DE LA TRAYECTORIA, CON DESVANECIMIENTO)
+           7. ESTELA DE APUNTADO (3/4 DE LA TRAYECTORIA) Y MARCADOR DE ÚLTIMO IMPACTO
            ========================================================================== */
         let aimTrailGroup;
         const aimSpheres = [];
@@ -1841,6 +2098,47 @@
             }
         }
 
+        // Marcador del último impacto de cada jugador (solo visible en su turno)
+        function makeImpactMarker(color) {
+            const g = new THREE.Group();
+            const mat = (o) => new THREE.MeshBasicMaterial({
+                color, transparent: true, opacity: o, depthWrite: false, depthTest: false,
+                side: THREE.DoubleSide, fog: false
+            });
+            const ring = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.3, 40).rotateX(-Math.PI / 2), mat(0.95));
+            const dot = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.8, 24).rotateX(-Math.PI / 2), mat(0.95));
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 8, 6), mat(0.45));
+            beam.position.y = 4;
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.5, 4).rotateX(Math.PI), mat(0.95));
+            cone.position.y = 8.8;
+            [ring, dot, beam, cone].forEach(m => { m.renderOrder = 20; g.add(m); });
+            g.userData = { ring, cone, has: false };
+            g.visible = false;
+            scene.add(g);
+            return g;
+        }
+        const impactMarkers = { 1: makeImpactMarker(0xff758f), 2: makeImpactMarker(0x4ea8de) };
+
+        function setImpactMarker(n, pos) {
+            const W = CONFIG.terrainWidth / 2 - 3, D = CONFIG.terrainDepth / 2 - 3;
+            const x = clamp(pos.x, -W, W), z = clamp(pos.z, -D, D);
+            const m = impactMarkers[n];
+            m.position.set(x, getTerrainHeightAt(x, z) + 0.5, z);
+            m.userData.has = true;
+        }
+
+        function updateMarkers(time) {
+            for (const n of [1, 2]) {
+                const m = impactMarkers[n];
+                m.visible = m.userData.has && n === state.activePlayer && !state.isFiring && !state.gameOver;
+                if (m.visible) {
+                    const s = 1 + 0.12 * Math.sin(time * 4);
+                    m.userData.ring.scale.set(s, 1, s);
+                    m.userData.cone.position.y = 8.8 + Math.sin(time * 3) * 0.4;
+                }
+            }
+        }
+
         /* ==========================================================================
            8. VIENTO (HUD), CÁMARA, PROYECTIL, IMPACTO Y DAÑO
            ========================================================================== */
@@ -1849,7 +2147,7 @@
         function windInfo() {
             const w = state.wind;
             const speed = Math.hypot(w.x, w.z);
-            const bearing = (Math.atan2(w.x, -w.z) * 180 / Math.PI + 360) % 360;   // 0° = Norte, 90° = Este
+            const bearing = (Math.atan2(w.x, -w.z) * 180 / Math.PI + 360) % 360;
             const idx = Math.round(bearing / 45) % 8;
             return { speed, bearing, idx };
         }
@@ -1857,7 +2155,7 @@
         const WIND_BAR_COLORS = ['#4ade80', '#a3e635', '#ffd166', '#fb923c', '#ff5a5f'];
         function updateWindHUD() {
             const { speed, idx } = windInfo();
-            const el = document.getElementById('wind-display');
+            const el = $('wind-display');
             if (speed < 0.5) {
                 el.innerHTML = '<b>Calma</b> <small>(sin viento)</small>';
             } else {
@@ -1876,10 +2174,8 @@
             updateWindHUD();
         }
 
-        // Vista por defecto según el layout
         function getDefaultView() {
             if (layoutMode === 'portrait' && tank1 && tank2) {
-                // Vista de persecución: detrás del tanque activo, mirando hacia el enemigo
                 const me = (state.activePlayer === 1 ? tank1 : tank2).mesh.position;
                 const foe = (state.activePlayer === 1 ? tank2 : tank1).mesh.position;
                 const dir = new THREE.Vector3(foe.x - me.x, 0, foe.z - me.z);
@@ -1891,7 +2187,7 @@
                 return { pos, target };
             }
             const aspect = window.innerWidth / window.innerHeight;
-            const k = clamp(1.7 / aspect, 1, 1.8);      // tablets / pantallas cuadradas: un poco más lejos
+            const k = clamp(1.7 / aspect, 1, 1.8);
             return { pos: new THREE.Vector3(0, 5 + 41 * k, 100 * k), target: new THREE.Vector3(0, 5, 0) };
         }
 
@@ -1914,10 +2210,10 @@
 
         function updateHealthUI() {
             [[1, state.p1HP], [2, state.p2HP]].forEach(([n, hp]) => {
-                const bar = document.getElementById(`p${n}-health`);
+                const bar = $(`p${n}-health`);
                 bar.style.width = `${hp}%`;
                 bar.classList.toggle('low', hp > 0 && hp <= 30);
-                document.getElementById(`p${n}-hp-text`).innerText = hp;
+                $(`p${n}-hp-text`).innerText = hp;
             });
         }
 
@@ -1925,9 +2221,9 @@
             state.activePlayer = state.activePlayer === 1 ? 2 : 1;
             randomizeWind();
 
-            const p1Card = document.getElementById('p1-card');
-            const p2Card = document.getElementById('p2-card');
-            const turnDisplay = document.getElementById('turn-display');
+            const p1Card = $('p1-card');
+            const p2Card = $('p2-card');
+            const turnDisplay = $('turn-display');
 
             if (state.activePlayer === 1) {
                 p1Card.classList.add('active'); p2Card.classList.remove('active');
@@ -1943,9 +2239,12 @@
             tank1.setActive(state.activePlayer === 1);
             tank2.setActive(state.activePlayer === 2);
 
-            document.getElementById('btn-fire').disabled = false;
+            $('btn-fire').disabled = false;
+            document.body.classList.remove('firing');
             loadPlayerAimToInputs(state.activePlayer);
             resetCameraView();
+            sfx.playTurn();
+            startTurnTimer();
         }
 
         function damageTank(num, dmg, direct) {
@@ -1960,11 +2259,15 @@
             addShake(0.8);
             showFloatText(tank.getCenter().add(new THREE.Vector3(0, 4, 0)), `-${dmg}`, 'dmg');
             showBanner(direct ? '¡Impacto directo!' : '¡Impacto!', '#ff8a5c');
+            vibrate(tank.hp <= 0 ? [90, 40, 160] : [50, 30, 70]);
 
             if (tank.hp <= 0) {
+                slowMo(1.6, 0.25);
                 tank.destroy();
                 createExplosion(tank.getCenter(), 1.5);
                 spawnDebris(tank.getCenter(), 16, dirtMats, 1.2);
+            } else if (direct) {
+                slowMo(0.6, 0.45);
             }
         }
 
@@ -1984,6 +2287,7 @@
             });
             if (state.p1HP <= 0 || state.p2HP <= 0) {
                 state.gameOver = true;
+                stopTurnTimer();
                 setTimeout(endGame, 2300);
             }
             return anyHit;
@@ -2003,9 +2307,10 @@
         }
 
         function endGame() {
-            const modal = document.getElementById('game-over-modal');
-            const title = document.getElementById('winner-title');
-            const subtitle = document.getElementById('winner-subtitle');
+            closeTune();
+            const modal = $('game-over-modal');
+            const title = $('winner-title');
+            const subtitle = $('winner-subtitle');
 
             if (state.p1HP <= 0 && state.p2HP <= 0) {
                 title.innerText = '¡EMPATE TÉCNICO!';
@@ -2023,11 +2328,15 @@
             modal.style.display = 'flex';
         }
 
-        function fireShot() {
+        function fireShot(auto) {
             if (state.isFiring || state.gameOver) return;
             state.isFiring = true;
-            document.getElementById('btn-fire').disabled = true;
+            stopTurnTimer();
+            endPadDrag(); endMeterDrag(); closeTune(); hideCoach();
+            document.body.classList.add('firing');
+            $('btn-fire').disabled = true;
             sfx.playFire();
+            vibrate(35);
 
             const tank = state.activePlayer === 1 ? tank1 : tank2;
             const aim = state.playerAim[state.activePlayer];
@@ -2061,6 +2370,7 @@
         }
 
         function finishShot(kind, pos) {
+            const owner = activeBullet.owner.num;
             scene.remove(activeBullet.group);
             bulletLight.intensity = 0;
             activeBullet = null;
@@ -2070,6 +2380,7 @@
             } else {
                 detonate(pos, kind === 'tank');
             }
+            setImpactMarker(owner, pos);
 
             setTimeout(() => {
                 state.isFiring = false;
@@ -2118,67 +2429,322 @@
         }
 
         /* ==========================================================================
-           9. CONTROLES DE LA INTERFAZ
+           9. TIMER DE TURNO
            ========================================================================== */
-        const inPower = document.getElementById('input-power');
-        const inPitch = document.getElementById('input-pitch');
-        const inYaw = document.getElementById('input-yaw');
-        const inRoll = document.getElementById('input-roll');
+        const turn = { active: false, max: 10, t: 10, lastTick: -1 };
+        const timerBarEl = $('timer-bar');
+        const timerBarFill = timerBarEl.firstElementChild;
+        const ringFg = $('ring-fg');
+        const fireCount = $('fire-count');
+        const fireWrap = $('fire-wrap');
+        const countBig = $('count-big');
+        const RING_C = 289.03;
+        let lastCountShown = null;
+
+        function timerColor(frac) { return frac > 0.5 ? '#4ade80' : (frac > 0.25 ? '#ffd166' : '#ff5a5f'); }
+
+        function setFireCount(txt) {
+            if (txt !== lastCountShown) { fireCount.textContent = txt; lastCountShown = txt; }
+        }
+
+        function updateTimerUI() {
+            const frac = clamp(turn.t / turn.max, 0, 1);
+            const col = timerColor(frac);
+            timerBarFill.style.transform = `scaleX(${frac})`;
+            timerBarFill.style.background = col;
+            ringFg.style.stroke = col;
+            ringFg.style.strokeDashoffset = (RING_C * (1 - frac)).toFixed(2);
+            setFireCount(String(Math.max(0, Math.ceil(Math.min(turn.t, turn.max)))));
+            fireWrap.classList.toggle('urgent', turn.t <= 3 && turn.t > 0);
+        }
+
+        function startTurnTimer() {
+            turn.max = settings.turnTime;
+            turn.active = turn.max > 0;
+            turn.t = turn.max + CONFIG.turnGrace;
+            turn.lastTick = -1;
+            timerBarEl.classList.toggle('on', turn.active);
+            if (turn.active) {
+                updateTimerUI();
+            } else {
+                setFireCount('💥');
+                ringFg.style.stroke = '#8aa0bd';
+                ringFg.style.strokeDashoffset = 0;
+                fireWrap.classList.remove('urgent');
+            }
+        }
+
+        function stopTurnTimer() {
+            turn.active = false;
+            timerBarEl.classList.remove('on');
+            fireWrap.classList.remove('urgent');
+            setFireCount('💥');
+            ringFg.style.stroke = '#486581';
+            ringFg.style.strokeDashoffset = 0;
+        }
+
+        function showBigCount(n) {
+            countBig.textContent = n;
+            countBig.classList.remove('pop'); void countBig.offsetWidth; countBig.classList.add('pop');
+        }
+
+        function updateTurnTimer(dt) {
+            if (!turn.active || state.isFiring || state.gameOver || settingsOpen || coachOn()) return;
+            turn.t -= dt;
+            const secs = Math.ceil(turn.t);
+            if (turn.t > 0 && turn.t <= 3 && secs !== turn.lastTick) {
+                turn.lastTick = secs;
+                sfx.playTick(secs === 1);
+                vibrate(secs === 1 ? 40 : 18);
+                showBigCount(secs);
+            }
+            if (turn.t <= 0) {
+                turn.t = 0;
+                showBanner('¡Tiempo!', '#ff5a5f');
+                vibrate([60, 40, 60]);
+                fireShot(true);          // dispara con la puntería actual
+                return;
+            }
+            updateTimerUI();
+        }
+
+        /* ==========================================================================
+           10. CONTROLES: PAD, POTENCIA, AJUSTE FINO, TECLADO, AJUSTES Y AYUDA
+           ========================================================================== */
+        const aimPad = $('aim-pad'), padDot = $('pad-dot'), padLine = $('pad-line');
+        const rdYaw = $('rd-yaw'), rdPitch = $('rd-pitch');
+        const pmEl = $('power-meter'), pmTrack = $('pm-track'), pmFill = $('pm-fill'), pmThumb = $('pm-thumb'), pmVal = $('pm-val');
+        const stVals = { power: $('st-power'), pitch: $('st-pitch'), yaw: $('st-yaw'), roll: $('st-roll') };
+        const fireBtn = $('btn-fire');
+        const tunePanel = $('tune-panel');
+        const coachEl = $('coach');
+
+        function canAim() { return !state.isFiring && !state.gameOver; }
+        function getAim() { return state.playerAim[state.activePlayer]; }
+        const activeTank = () => (state.activePlayer === 1 ? tank1 : tank2);
+
+        // Convención de la interfaz: azimut positivo = girar a la DERECHA (el yaw interno es el opuesto)
+        function fmtYaw(y) { const v = (-y) || 0; return (v > 0 ? '+' : '') + v + '°'; }
+
+        function setAim(patch) {
+            if (!canAim()) return;
+            const a = getAim();
+            for (const k in patch) {
+                const [lo, hi] = AIM_LIMITS[k];
+                a[k] = clamp(Math.round(patch[k]), lo, hi);
+            }
+            syncAimUI();
+            activeTank().updateAim(a.pitch, a.yaw, a.roll);
+        }
+
+        function syncAimUI() {
+            const a = getAim();
+            const nx = clamp(-a.yaw / 75, -1, 1), ny = clamp((a.pitch - 45) / 40, -1, 1);
+            const px = 50 + nx * 42, py = 50 - ny * 42;
+            padDot.style.left = px + '%';
+            padDot.style.top = py + '%';
+            const S = aimPad.clientWidth || 120;
+            const dx = (px - 50) / 100 * S, dy = (py - 50) / 100 * S;
+            padLine.style.width = Math.hypot(dx, dy).toFixed(1) + 'px';
+            padLine.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+
+            rdYaw.textContent = fmtYaw(a.yaw);
+            rdPitch.textContent = a.pitch + '°';
+
+            const pct = (a.power - 20) / 80;
+            pmFill.style.clipPath = `inset(${((1 - pct) * 100).toFixed(1)}% 0 0 0)`;
+            pmThumb.style.bottom = (pct * 100).toFixed(1) + '%';
+            pmVal.textContent = a.power;
+
+            stVals.power.textContent = a.power;
+            stVals.pitch.textContent = a.pitch + '°';
+            stVals.yaw.textContent = fmtYaw(a.yaw);
+            stVals.roll.textContent = a.roll + '°';
+        }
 
         function loadPlayerAimToInputs(playerNum) {
-            const aim = state.playerAim[playerNum];
-            inPower.value = aim.power; inPitch.value = aim.pitch;
-            inYaw.value = aim.yaw; inRoll.value = aim.roll;
-            document.getElementById('val-power').innerText = aim.power;
-            document.getElementById('val-pitch').innerText = `${aim.pitch}°`;
-            document.getElementById('val-yaw').innerText = `${aim.yaw}°`;
-            document.getElementById('val-roll').innerText = `${aim.roll}°`;
-            (playerNum === 1 ? tank1 : tank2).updateAim(aim.pitch, aim.yaw, aim.roll);
+            syncAimUI();
+            const a = state.playerAim[playerNum];
+            (playerNum === 1 ? tank1 : tank2).updateAim(a.pitch, a.yaw, a.roll);
         }
 
-        function onSliderInput() {
-            if (state.isFiring || state.gameOver) return;
-            const p = state.activePlayer;
-            const a = state.playerAim[p];
-            a.power = parseFloat(inPower.value);
-            a.pitch = parseFloat(inPitch.value);
-            a.yaw = parseFloat(inYaw.value);
-            a.roll = parseFloat(inRoll.value);
-            document.getElementById('val-power').innerText = a.power;
-            document.getElementById('val-pitch').innerText = `${a.pitch}°`;
-            document.getElementById('val-yaw').innerText = `${a.yaw}°`;
-            document.getElementById('val-roll').innerText = `${a.roll}°`;
-            (p === 1 ? tank1 : tank2).updateAim(a.pitch, a.yaw, a.roll);
+        // ---- Pad de apuntado (arrastre relativo, con captura de puntero) ----
+        let padDrag = null;
+        function endPadDrag() {
+            if (padDrag) { try { aimPad.releasePointerCapture(padDrag.id); } catch (e) {} padDrag = null; }
+            aimPad.classList.remove('dragging');
         }
-
-        [inPower, inPitch, inYaw, inRoll].forEach(i => i.addEventListener('input', onSliderInput));
-        document.getElementById('btn-fire').addEventListener('click', fireShot);
-        document.getElementById('btn-cam-reset').addEventListener('click', () => resetCameraView());
-
-        // Colapsar el panel de controles (móvil vertical y horizontal)
-        const panelEl = document.getElementById('controls-panel');
-        const panelToggle = document.getElementById('btn-panel-toggle');
-        panelToggle.addEventListener('click', () => {
-            panelEl.classList.toggle('collapsed');
-            panelToggle.innerText = panelEl.classList.contains('collapsed') ? '▴ Mostrar controles' : '▾ Ocultar controles';
+        aimPad.addEventListener('pointerdown', (e) => {
+            if (!canAim() || settingsOpen) return;
+            e.preventDefault();
+            hideCoach();
+            try { aimPad.setPointerCapture(e.pointerId); } catch (_) {}
+            const a = getAim();
+            padDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: a.yaw, pitch: a.pitch };
+            aimPad.classList.add('dragging');
         });
+        aimPad.addEventListener('pointermove', (e) => {
+            if (!padDrag || e.pointerId !== padDrag.id) return;
+            const S = aimPad.clientWidth || 120, k = CONFIG.padReach;
+            const rawYaw = padDrag.yaw - (e.clientX - padDrag.x) * (150 / (S * k));   // arrastrar a la derecha = girar a la derecha
+            const rawPitch = padDrag.pitch - (e.clientY - padDrag.y) * (80 / (S * k)); // arrastrar arriba = elevar
+            setAim({ yaw: rawYaw, pitch: rawPitch });
+            // Si tocó un límite, re-ancla para que al volver responda al instante
+            const a = getAim();
+            if (Math.abs(a.yaw - rawYaw) > 1) { padDrag.x = e.clientX; padDrag.yaw = a.yaw; }
+            if (Math.abs(a.pitch - rawPitch) > 1) { padDrag.y = e.clientY; padDrag.pitch = a.pitch; }
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev =>
+            aimPad.addEventListener(ev, (e) => { if (padDrag && e.pointerId === padDrag.id) endPadDrag(); })
+        );
+
+        // ---- Barra de potencia ----
+        let meterDrag = null;
+        function endMeterDrag() {
+            if (meterDrag) { try { pmEl.releasePointerCapture(meterDrag.id); } catch (e) {} meterDrag = null; }
+            pmEl.classList.remove('dragging');
+        }
+        function meterSet(clientY, off) {
+            const r = pmTrack.getBoundingClientRect();
+            const pct = clamp(1 - ((clientY + off) - r.top) / r.height, 0, 1);
+            setAim({ power: 20 + pct * 80 });
+        }
+        pmEl.addEventListener('pointerdown', (e) => {
+            if (!canAim() || settingsOpen) return;
+            e.preventDefault();
+            hideCoach();
+            try { pmEl.setPointerCapture(e.pointerId); } catch (_) {}
+            // Si agarras la perilla, no salta; si tocas en otro punto, va directo ahí
+            const tr = pmThumb.getBoundingClientRect();
+            let off = 0;
+            if (e.clientY >= tr.top - 6 && e.clientY <= tr.bottom + 6) off = (tr.top + tr.height / 2) - e.clientY;
+            meterDrag = { id: e.pointerId, off };
+            pmEl.classList.add('dragging');
+            meterSet(e.clientY, off);
+        });
+        pmEl.addEventListener('pointermove', (e) => {
+            if (!meterDrag || e.pointerId !== meterDrag.id) return;
+            meterSet(e.clientY, meterDrag.off);
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev =>
+            pmEl.addEventListener(ev, (e) => { if (meterDrag && e.pointerId === meterDrag.id) endMeterDrag(); })
+        );
+
+        // ---- Ajuste fino (mantener pulsado = repetir) ----
+        function openTune() { tunePanel.classList.add('open'); hideCoach(); }
+        function closeTune() { tunePanel.classList.remove('open'); }
+        $('btn-tune').addEventListener('click', () => {
+            if (tunePanel.classList.contains('open')) closeTune(); else openTune();
+        });
+        document.querySelectorAll('.stp-b').forEach((btn) => {
+            let to = null, iv = null;
+            const apply = () => {
+                const k = btn.dataset.k, d = parseInt(btn.dataset.d, 10);
+                const a = getAim();
+                setAim({ [k]: a[k] + d * (k === 'yaw' ? -1 : 1) });   // ▶ = girar a la derecha
+            };
+            const stop = () => { clearTimeout(to); clearInterval(iv); to = iv = null; };
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                stop();
+                apply();
+                to = setTimeout(() => { iv = setInterval(apply, 60); }, 350);
+            });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+        });
+
+        // ---- Fuego, cámara y teclado ----
+        fireBtn.addEventListener('click', () => { fireShot(false); fireBtn.blur(); });
+        $('btn-cam-reset').addEventListener('click', (e) => { resetCameraView(); e.currentTarget.blur(); });
 
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space') {
                 e.preventDefault();
-                if (!e.repeat) fireShot();
-            } else if (e.code === 'KeyM') {
-                toggleMusic();
+                if (!e.repeat && !settingsOpen) fireShot(false);
+                return;
             }
+            if (e.code === 'KeyM') { toggleMusic(); return; }
+            if (e.code === 'Escape') { closeSettings(); closeTune(); return; }
+            if (!canAim() || settingsOpen) return;
+            const step = e.shiftKey ? 5 : 1, a = getAim();
+            switch (e.code) {
+                case 'ArrowLeft':  setAim({ yaw: a.yaw + step }); break;
+                case 'ArrowRight': setAim({ yaw: a.yaw - step }); break;
+                case 'ArrowUp':    setAim({ pitch: a.pitch + step }); break;
+                case 'ArrowDown':  setAim({ pitch: a.pitch - step }); break;
+                case 'KeyW':       setAim({ power: a.power + step }); break;
+                case 'KeyS':       setAim({ power: a.power - step }); break;
+                case 'KeyQ':       setAim({ roll: a.roll - step }); break;
+                case 'KeyE':       setAim({ roll: a.roll + step }); break;
+                default: return;
+            }
+            hideCoach();
+            e.preventDefault();
         });
+        window.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
 
-        document.getElementById('btn-restart').addEventListener('click', () => {
-            document.getElementById('game-over-modal').style.display = 'none';
+        // Evita el menú contextual al mantener pulsado en móvil
+        $('hud').addEventListener('contextmenu', (e) => e.preventDefault());
+        tunePanel.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        $('btn-restart').addEventListener('click', () => {
+            $('game-over-modal').style.display = 'none';
             initGame();
         });
 
+        // ---- Ajustes ----
+        let settingsOpen = false;
+        const settingsModal = $('settings-modal');
+        function refreshSettingsUI() {
+            $('set-sound').querySelector('b').textContent = settings.sound ? 'ON' : 'OFF';
+            $('set-vib').querySelector('b').textContent = settings.vibrate ? 'ON' : 'OFF';
+            $('set-time').querySelector('b').textContent = settings.turnTime ? settings.turnTime + ' s' : 'Sin límite';
+        }
+        function openSettings() { settingsOpen = true; endPadDrag(); endMeterDrag(); settingsModal.style.display = 'flex'; refreshSettingsUI(); }
+        function closeSettings() { settingsOpen = false; settingsModal.style.display = 'none'; }
+        $('btn-settings').addEventListener('click', (e) => { openSettings(); e.currentTarget.blur(); });
+        $('set-close').addEventListener('click', closeSettings);
+        settingsModal.addEventListener('pointerdown', (e) => { if (e.target === settingsModal) closeSettings(); });
+        $('set-sound').addEventListener('click', () => {
+            settings.sound = !settings.sound;
+            if (bgm) bgm.muted = !settings.sound;
+            saveSettings(); refreshSettingsUI();
+            if (settings.sound) sfx.playTurn();
+        });
+        $('set-vib').addEventListener('click', () => {
+            settings.vibrate = !settings.vibrate;
+            saveSettings(); refreshSettingsUI();
+            vibrate(40);
+        });
+        $('set-time').addEventListener('click', () => {
+            const i = TURN_TIME_OPTIONS.indexOf(settings.turnTime);
+            settings.turnTime = TURN_TIME_OPTIONS[(i + 1) % TURN_TIME_OPTIONS.length];
+            saveSettings(); refreshSettingsUI();
+            if (!state.isFiring && !state.gameOver) startTurnTimer();
+        });
+        $('set-help').addEventListener('click', () => { closeSettings(); showCoach(true); });
+
+        // ---- Ayuda de primera vez (el timer queda en pausa mientras se muestra) ----
+        let coachTimeout = null;
+        function coachOn() { return coachEl.classList.contains('show'); }
+        function showCoach(force) {
+            let seen = false;
+            try { seen = localStorage.getItem('bb3d_coach') === '1'; } catch (e) {}
+            if (seen && !force) return;
+            coachEl.classList.add('show');
+            clearTimeout(coachTimeout);
+            coachTimeout = setTimeout(hideCoach, 14000);
+        }
+        function hideCoach() {
+            if (!coachOn()) return;
+            coachEl.classList.remove('show');
+            clearTimeout(coachTimeout);
+            try { localStorage.setItem('bb3d_coach', '1'); } catch (e) {}
+        }
+        coachEl.addEventListener('click', hideCoach);
+
         // Aviso para girar el teléfono (solo una vez, solo en vertical con pantalla táctil)
-        const hintEl = document.getElementById('rotate-hint');
+        const hintEl = $('rotate-hint');
         let hintShown = false;
         function showRotateHint() {
             if (hintShown) return;
@@ -2189,17 +2755,27 @@
         hintEl.addEventListener('click', () => hintEl.classList.remove('show'));
 
         /* ==========================================================================
-           10. BUCLE PRINCIPAL
+           11. BUCLE PRINCIPAL
            ========================================================================== */
         const clock = new THREE.Clock();
 
         function animate() {
             requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
+            const dtReal = Math.min(clock.getDelta(), 0.05);
             const time = clock.elapsedTime;
+
+            // Cámara lenta suave
+            if (slowRemain > 0) {
+                slowRemain -= dtReal;
+                timeScale += (slowTarget - timeScale) * (1 - Math.exp(-10 * dtReal));
+            } else {
+                timeScale += (1 - timeScale) * (1 - Math.exp(-5 * dtReal));
+            }
+            const dt = dtReal * timeScale;
 
             camera.position.sub(lastShake);
 
+            updateTurnTimer(dtReal);
             updateAimTrail(dt, time);
             tank1.update(dt, time);
             tank2.update(dt, time);
@@ -2221,8 +2797,7 @@
             }
             controls.update();
 
-            // La rosa usa la cámara sin sacudida
-            updateRose(dt, time);
+            updateRose(dtReal, time);
 
             if (shake > 0.01) {
                 lastShake.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
@@ -2234,6 +2809,7 @@
             updateParticles(dt);
             updateDebris(dt);
             updateEffects(dt);
+            updateMarkers(time);
 
             fxLightLevel *= Math.exp(-9 * dt);
             fxLight.intensity = fxLightLevel < 0.05 ? 0 : fxLightLevel;
@@ -2244,7 +2820,7 @@
         }
 
         /* ==========================================================================
-           11. INICIO DEL JUEGO
+           12. INICIO DEL JUEGO
            ========================================================================== */
         function clearTransient() {
             particles.forEach(p => { scene.remove(p.sp); p.sp.material.dispose(); });
@@ -2256,10 +2832,12 @@
             if (activeBullet) { scene.remove(activeBullet.group); activeBullet = null; }
             bulletLight.intensity = 0;
             fxLightLevel = 0;
+            timeScale = 1; slowRemain = 0; slowTarget = 1;
         }
 
         function initGame() {
             clearTransient();
+            endPadDrag(); endMeterDrag(); closeTune();
 
             state.p1HP = 100; state.p2HP = 100;
             state.isFiring = false; state.gameOver = false;
@@ -2268,11 +2846,13 @@
             state.playerAim[2] = { power: 55, pitch: 45, yaw: 0, roll: 0 };
 
             updateHealthUI();
-            document.getElementById('p1-card').classList.add('active');
-            document.getElementById('p2-card').classList.remove('active');
-            const td = document.getElementById('turn-display');
+            $('p1-card').classList.add('active');
+            $('p2-card').classList.remove('active');
+            const td = $('turn-display');
             td.innerText = 'TURNO: JUGADOR 1'; td.style.color = '#ff758f';
-            document.getElementById('btn-fire').disabled = false;
+            fireBtn.disabled = false;
+            document.body.classList.remove('firing');
+            [1, 2].forEach(n => { impactMarkers[n].userData.has = false; impactMarkers[n].visible = false; });
 
             const p1X = -40 - Math.random() * 24, p1Z = (Math.random() - 0.5) * 52;
             const p2X = 40 + Math.random() * 24, p2Z = (Math.random() - 0.5) * 52;
@@ -2304,6 +2884,8 @@
             loadPlayerAimToInputs(1);
             resetCameraView(true);
             showBanner('¡Bang! Bang!', '#ffd166');
+            startTurnTimer();
+            showCoach();
         }
 
         function onResize() {
@@ -2312,6 +2894,7 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
             const changed = updateLayout();
             resizeRose();
+            syncAimUI();
             if (changed && tank1 && !state.isFiring && !camGoal.active) resetCameraView(true);
             else if (changed && tank1 && !state.isFiring) resetCameraView(false);
         }
@@ -2321,6 +2904,7 @@
         setupMusic();
         initGame();
         resizeRose();
+        syncAimUI();
         if (layoutMode === 'portrait' && IS_TOUCH) showRotateHint();
         animate();
     </script>
